@@ -153,8 +153,7 @@ namespace Razorpay.Api
 
         private static byte[] StringEncode(string text)
         {
-            var encoding = new ASCIIEncoding();
-            return encoding.GetBytes(text);
+            return Encoding.UTF8.GetBytes(text);
         }
 
         private static string HashEncode(byte[] hash)
