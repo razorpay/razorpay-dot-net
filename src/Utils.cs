@@ -67,9 +67,9 @@ namespace Razorpay.Api
 
         private static void verifySignature(string payload, string expectedSignature, string secret)
         {
-            if (string.IsNullOrEmpty(secret))
+            if (string.IsNullOrWhiteSpace(secret))
             {
-                throw new SignatureVerificationError("API secret is not configured");
+                throw new SignatureVerificationError("Invalid signature passed");
             }
 
             string actualSignature = getActualSignature(payload, secret);
@@ -153,7 +153,8 @@ namespace Razorpay.Api
 
         private static byte[] StringEncode(string text)
         {
-            return Encoding.UTF8.GetBytes(text);
+            var encoding = new ASCIIEncoding();
+            return encoding.GetBytes(text);
         }
 
         private static string HashEncode(byte[] hash)
