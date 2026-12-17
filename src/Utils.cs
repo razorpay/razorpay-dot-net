@@ -67,9 +67,14 @@ namespace Razorpay.Api
 
         private static void verifySignature(string payload, string expectedSignature, string secret)
         {
+            if (string.IsNullOrWhiteSpace(secret))
+            {
+                throw new SignatureVerificationError("Invalid signature passed");
+            }
+
             string actualSignature = getActualSignature(payload, secret);
 
-            bool verified = actualSignature.Equals(expectedSignature);
+            bool verified = ConstantTimeEquals(actualSignature, expectedSignature);
 
             if (verified == false)
             {
@@ -86,6 +91,22 @@ namespace Razorpay.Api
             var bytes = StringEncode(payload);
 
             return HashEncode(hashHmac.ComputeHash(bytes));
+        }
+
+        private static bool ConstantTimeEquals(string a, string b)
+        {
+            if (a == null || b == null)
+                return a == b;
+
+            int length = a.Length;
+            int result = length ^ b.Length;
+
+            for (int i = 0; i < length && i < b.Length; i++)
+            {
+                result |= a[i] ^ b[i];
+            }
+
+            return result == 0;
         }
         
         public static string GenerateOnboardingSignature(Dictionary<string, object> attributes, string secret)
@@ -132,8 +153,7 @@ namespace Razorpay.Api
 
         private static byte[] StringEncode(string text)
         {
-            var encoding = new ASCIIEncoding();
-            return encoding.GetBytes(text);
+            return Encoding.UTF8.GetBytes(text);
         }
 
         private static string HashEncode(byte[] hash)
