@@ -1,5 +1,9 @@
 # Changelog
 
+## Version 3.4.0 - 2026-12-17
+##### security: Improved signature verification for payments, subscriptions, payment links, and webhooks
+##### note: Signature verification now fails if your API secret is empty or not configured. If you see `SignatureVerificationError` after upgrading, make sure you're passing a valid secret when creating `RazorpayClient`
+
 ## Version 3.1.4 - 2024-12-26
 ##### bugfix: Adjusted HTTP response handling to validate success using the range 200 - 300, ensuring proper handling of all 2xx success codes.
 
