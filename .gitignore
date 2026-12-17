@@ -4,6 +4,7 @@
 *.user
 .vs
 bin
+obj
 packages
 TestResults
 /net40/obj
