@@ -101,14 +101,30 @@ jobs:
         dotnet-version: 8.0.x
 
     - name: Verify tag matches package version
+      id: verify_package
       run: |
+        set -euo pipefail
         TAG_VERSION=${GITHUB_REF#refs/tags/v}
         echo "Tag version: $TAG_VERSION"
-        if ! ls ./packages/Razorpay.${TAG_VERSION}.nupkg >/dev/null 2>&1; then
-          echo "Tag v${TAG_VERSION} does not match the built package. Found:"
-          ls ./packages
+
+        shopt -s nullglob
+        packages=(./packages/*.nupkg)
+        if (( ${#packages[@]} != 1 )); then
+          echo "Expected exactly one NuGet package for release, found ${#packages[@]}:"
+          printf ' - %s\n' "${packages[@]}"
           exit 1
         fi
+
+        package_path=${packages[0]}
+        package_name=${package_path##*/}
+        expected_suffix=".${TAG_VERSION}.nupkg"
+        if [[ "$package_name" != *"$expected_suffix" ]]; then
+          echo "Tag v${TAG_VERSION} does not match package $package_name"
+          exit 1
+        fi
+
+        echo "Verified package: $package_name"
+        echo "package_path=$package_path" >> "$GITHUB_OUTPUT"
 
     - name: NuGet login (OIDC)
       uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1
@@ -117,10 +133,14 @@ jobs:
         user: ${{ secrets.NUGET_USER }}
 
     - name: Publish to NuGet
+      env:
+        NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        PACKAGE_PATH: ${{ steps.verify_package.outputs.package_path }}
       run: |
+        set -euo pipefail
         echo "Publishing to NuGet..."
-        dotnet nuget push ./packages/*.nupkg \
-          --api-key ${{ steps.login.outputs.NUGET_API_KEY }} \
+        dotnet nuget push "$PACKAGE_PATH" \
+          --api-key "$NUGET_API_KEY" \
           --source https://api.nuget.org/v3/index.json \
           --skip-duplicate
         echo "Publish step finished"
